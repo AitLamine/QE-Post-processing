@@ -1,10 +1,10 @@
 {
   "functions": {
-    "api/dielectric-function.py": { "includeFiles": "scripts/common/bin/tectonic" },
-    "api/optical-magnitudes.py": { "includeFiles": "scripts/common/bin/tectonic" },
-    "api/pdos-plotter.py": { "includeFiles": "scripts/common/bin/tectonic" },
-    "api/band-dos.py": { "includeFiles": "scripts/common/bin/tectonic" },
-    "api/effective-mass.py": { "includeFiles": "scripts/common/bin/tectonic" },
-    "api/tauc-plot.py": { "includeFiles": "scripts/common/bin/tectonic" }
+    "api/dielectric-function.py": { "includeFiles": "scripts/common/bin/**" },
+    "api/optical-magnitudes.py": { "includeFiles": "scripts/common/bin/**" },
+    "api/pdos-plotter.py": { "includeFiles": "scripts/common/bin/**" },
+    "api/band-dos.py": { "includeFiles": "scripts/common/bin/**" },
+    "api/effective-mass.py": { "includeFiles": "scripts/common/bin/**" },
+    "api/tauc-plot.py": { "includeFiles": "scripts/common/bin/**" }
   }
 }

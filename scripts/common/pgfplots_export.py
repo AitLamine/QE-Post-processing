@@ -27,6 +27,36 @@ PLACEHOLDER_TOKEN = "%%PGFPLOTS_AXIS%%"
 # TeX Live needed, so this runs the same way in a Vercel Python function as it does locally.
 _TECTONIC_PATH = os.path.join(os.path.dirname(os.path.abspath(__file__)), "bin", "tectonic")
 
+# Tectonic normally lazy-fetches its TeX package bundle (fonts, .sty/.code.tex files) over the
+# network on first use and caches it under $XDG_CACHE_HOME/tectonic. On a cold Vercel function
+# container that cache is always empty, and a from-scratch fetch takes ~3 minutes (confirmed by
+# timing it directly) -- far past this module's own subprocess timeout, so every production PDF
+# compile was silently timing out and being swallowed by the except-Exception below. Fix: ship a
+# pre-populated cache (every file actually touched by this app's two LaTeX templates -- the
+# shared pgfplots template below and tauc_latex_export.py's independent one -- captured by
+# compiling one real document from each with network enabled) and point XDG_CACHE_HOME at a
+# writable copy of it, so compiles are fully offline and finish in ~1s instead of failing.
+_TECTONIC_CACHE_SRC = os.path.join(os.path.dirname(os.path.abspath(__file__)), "bin", "tectonic-cache")
+_TECTONIC_CACHE_RUNTIME = "/tmp/tectonic-cache-home"
+
+
+def _tectonic_cache_env(env):
+    """Copy the bundled offline Tectonic cache to a writable /tmp dir (once per container --
+    skipped if already present from an earlier warm invocation) and point XDG_CACHE_HOME at it.
+    No-op (silently) if the bundled cache wasn't shipped for some reason, leaving Tectonic to
+    fall back to its normal network-fetch behavior.
+    """
+    if not os.path.isdir(_TECTONIC_CACHE_SRC):
+        return env
+    cache_root = os.path.join(_TECTONIC_CACHE_RUNTIME, "tectonic")
+    if not os.path.isdir(cache_root):
+        import shutil
+
+        os.makedirs(_TECTONIC_CACHE_RUNTIME, exist_ok=True)
+        shutil.copytree(_TECTONIC_CACHE_SRC, cache_root, dirs_exist_ok=True)
+    env["XDG_CACHE_HOME"] = _TECTONIC_CACHE_RUNTIME
+    return env
+
 DEFAULT_LINE_WIDTH = 1.5
 
 
@@ -247,6 +277,7 @@ def compile_pgfplots_to_pdf(tex_path: str, timeout: int = 60):
     pdf_path = os.path.splitext(tex_path)[0] + ".pdf"
     env = dict(os.environ)
     env.setdefault("SSL_CERT_FILE", "/etc/ssl/certs/ca-certificates.crt")
+    env = _tectonic_cache_env(env)
     try:
         subprocess.run(
             [_TECTONIC_PATH, os.path.basename(tex_path)],
