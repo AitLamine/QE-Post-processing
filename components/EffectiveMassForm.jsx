@@ -3,8 +3,11 @@ import { useState } from 'react'
 import UploadWidget from './UploadWidget'
 import FileSlot from './FileSlot'
 import JobStatusIndicator from './JobStatusIndicator'
+import SampleDataLink from './SampleDataLink'
 import { useLang } from '@/lib/LangContext'
 import { LEGEND_POSITION_PARAM, MARKER_STYLE_PARAM } from '@/lib/modules'
+import { paramLabel, paramOptionLabel } from '@/lib/translations'
+import { GAAS_BANDS_GNU, GAAS_SAMPLE } from '@/lib/gaasSample'
 
 const AXIS_LABELS = { x: 'X-direction', y: 'Y-direction', z: 'Z-direction' }
 const BOHR_TO_ANGSTROM = 0.529177210903
@@ -24,7 +27,7 @@ const BOHR_TO_ANGSTROM = 0.529177210903
 // The real backend (api/effective-mass.py) expects a richer multi-file contract than the
 // generic flat-upload TaskPage flow can express, so this module gets its own form.
 export default function EffectiveMassForm({ module }) {
-  const { t } = useLang()
+  const { t, lang } = useLang()
   const [directionAxis, setDirectionAxis] = useState('x')
   const [customLabel, setCustomLabel] = useState('')
   const [bandFile, setBandFile] = useState([])
@@ -48,6 +51,13 @@ export default function EffectiveMassForm({ module }) {
   const [templateFile, setTemplateFile] = useState([])
   const [jobStatus, setJobStatus] = useState('idle')
   const [error, setError] = useState('')
+  const [sampleTrigger, setSampleTrigger] = useState(0)
+
+  // Labels this form shares with the generic pages come from the module's own parameter list.
+  const label = (id) => paramLabel(module, module.parameters.find((p) => p.id === id), lang)
+  const options = (param) => param.options.map((opt) => (
+    <option key={opt} value={opt}>{paramOptionLabel(module, param, opt, lang)}</option>
+  ))
 
   const directionLabel = directionAxis === 'custom' ? customLabel.trim() : AXIS_LABELS[directionAxis]
 
@@ -68,6 +78,19 @@ export default function EffectiveMassForm({ module }) {
     setNelec(value)
     const parsed = parseFloat(value)
     if (!Number.isNaN(parsed)) setVbmIndex(String(Math.round(parsed / (noncolinValue ? 1 : 2))))
+  }
+
+  function handleSampleClick() {
+    setSampleTrigger((n) => n + 1)
+    setDirectionAxis('x')
+    setLatticeConstant(GAAS_SAMPLE.latticeConstant)
+    setVbmIndex(GAAS_SAMPLE.vbmIndex)
+    setNBandsBelowVbm(GAAS_SAMPLE.nBandsBelowVbm)
+    setNBandsAboveCbm(GAAS_SAMPLE.nBandsAboveCbm)
+    setPointsAroundExtremum(10)
+    setMaterialLabel(GAAS_SAMPLE.materialLabel)
+    setXRange('')
+    setYRange('')
   }
 
   async function handleSubmit() {
@@ -114,7 +137,7 @@ export default function EffectiveMassForm({ module }) {
       URL.revokeObjectURL(url)
       setJobStatus('done')
     } catch (err) {
-      setError(err.message || 'Something went wrong building the result zip. Please try again.')
+      setError(err.message || t('errorMessage'))
       setJobStatus('failed')
     }
   }
@@ -122,127 +145,119 @@ export default function EffectiveMassForm({ module }) {
   return (
     <div>
       <div className="section-block">
-        <h2>1. This direction</h2>
-        <p className="manual-help">
-          One k-direction per run. Want more than one? Submit this form again for the next
-          direction once this one's done — each run downloads its own zip with that
-          direction's mass value and fit plot. Each file below can be uploaded (default) or
-          pasted, independently.
-        </p>
+        <h2>{t('emSectionDirection')}</h2>
+        <p className="manual-help">{t('emIntro')}</p>
         <div className="param-field">
-          <label>Direction</label>
+          <label>{t('emDirection')}</label>
           <select value={directionAxis} onChange={(e) => setDirectionAxis(e.target.value)}>
-            <option value="x">X-direction</option>
-            <option value="y">Y-direction</option>
-            <option value="z">Z-direction</option>
-            <option value="custom">Custom label…</option>
+            <option value="x">{t('emDirectionX')}</option>
+            <option value="y">{t('emDirectionY')}</option>
+            <option value="z">{t('emDirectionZ')}</option>
+            <option value="custom">{t('emDirectionCustom')}</option>
           </select>
         </div>
         {directionAxis === 'custom' && (
           <div className="param-field">
-            <label>Custom direction label</label>
-            <input type="text" value={customLabel} placeholder="e.g. Gamma-to-A"
+            <label>{t('emCustomLabel')}</label>
+            <input type="text" value={customLabel} placeholder={t('emCustomPlaceholder')}
                    onChange={(e) => setCustomLabel(e.target.value)} />
           </div>
         )}
 
-        <FileSlot label="Band-structure data file" filename="band-data.dat.gnu"
+        <FileSlot label={t('emBandFile')} filename="band-data.dat.gnu"
                   placeholder={'0.000000  -5.432100\n0.012345  -5.431000\n...'}
+                  sampleText={GAAS_BANDS_GNU} fillTrigger={sampleTrigger}
                   onFilesChange={setBandFile} />
 
         <div className="param-field" style={{ marginTop: 12 }}>
-          <label>Lattice constant a (Angstrom)</label>
+          <label>{t('emLattice')}</label>
           <input type="text" value={latticeConstant} onChange={(e) => setLatticeConstant(e.target.value)} />
           <button type="button" className="link-button"
                   onClick={() => setShowCelldmHelper((v) => !v)}>
-            {showCelldmHelper ? 'Hide' : "Don't know it in Angstrom? Derive from celldm(1)"}
+            {t(showCelldmHelper ? 'emHide' : 'emCelldmHelper')}
           </button>
           {showCelldmHelper && (
             <div className="param-field" style={{ marginTop: 4 }}>
-              <label>celldm(1) (Bohr, from your scf/bands input file's &amp;SYSTEM block)</label>
+              <label>{t('emCelldm')}</label>
               <input type="text" value={celldm1Bohr} onChange={(e) => handleCelldm1Change(e.target.value)} />
             </div>
           )}
         </div>
 
         <div className="param-field">
-          <label>VBM band index</label>
+          <label>{t('emVbmIndex')}</label>
           <input type="number" value={vbmIndex} onChange={(e) => setVbmIndex(e.target.value)} />
           <button type="button" className="link-button"
                   onClick={() => setShowNelecHelper((v) => !v)}>
-            {showNelecHelper ? 'Hide' : "Don't know the band index? Derive from electron count"}
+            {t(showNelecHelper ? 'emHide' : 'emNelecHelper')}
           </button>
           {showNelecHelper && (
             <div style={{ marginTop: 4 }}>
               <div className="param-field">
-                <label>Number of electrons (from your bands.out file)</label>
+                <label>{t('emNelec')}</label>
                 <input type="text" value={nelec} onChange={(e) => handleNelecChange(e.target.value, noncolin)} />
               </div>
               <div className="param-field">
                 <label>
                   <input type="checkbox" checked={noncolin}
                          onChange={(e) => { setNoncolin(e.target.checked); handleNelecChange(nelec, e.target.checked) }} />
-                  {' '}Spin-orbit / noncolinear calculation (noncolin = .true.)
+                  {' '}{t('emNoncolin')}
                 </label>
               </div>
             </div>
           )}
         </div>
+        <SampleDataLink onClick={handleSampleClick} />
+        {sampleTrigger > 0 && <p className="manual-help" style={{ margin: '8px 0 0' }}>{t('emSampleNote')}</p>}
       </div>
 
       <div className="section-block">
-        <h2>2. Shared parameters</h2>
+        <h2>{t('emSectionParameters')}</h2>
         <div className="param-field">
-          <label>Bands below VBM to fit</label>
+          <label>{t('emBandsBelow')}</label>
           <input type="number" value={nBandsBelowVbm} onChange={(e) => setNBandsBelowVbm(e.target.value)} />
         </div>
         <div className="param-field">
-          <label>Bands above CBM to fit</label>
+          <label>{t('emBandsAbove')}</label>
           <input type="number" value={nBandsAboveCbm} onChange={(e) => setNBandsAboveCbm(e.target.value)} />
         </div>
         <div className="param-field">
-          <label>Points around extremum</label>
+          <label>{t('emPoints')}</label>
           <input type="number" value={pointsAroundExtremum} onChange={(e) => setPointsAroundExtremum(e.target.value)} />
-          <p className="manual-help" style={{ marginTop: 4 }}>
-            Check the fit plot in the downloaded zip after a first run — if the fitted parabola
-            doesn't track the data well near the extremum, adjust this (and re-run) before
-            trusting the mass value.
-          </p>
+          <p className="manual-help" style={{ marginTop: 4 }}>{t('emPointsHelp')}</p>
         </div>
         <div className="param-field">
-          <label>Material label (optional, for the report)</label>
+          <label>{t('emMaterial')}</label>
           <input type="text" value={materialLabel} onChange={(e) => setMaterialLabel(e.target.value)} />
         </div>
         <div className="param-field">
-          <label>Figure format</label>
+          <label>{label('figureFormat')}</label>
           <select value={figureFormat} onChange={(e) => setFigureFormat(e.target.value)}>
-            <option value="PNG">PNG</option>
-            <option value="LaTeX (pgfplots)">LaTeX (pgfplots)</option>
-            <option value="Both">Both</option>
+            {options(module.parameters.find((p) => p.id === 'figureFormat'))}
           </select>
         </div>
         <div className="param-field">
-          <label>X-axis range (optional — auto if left blank)</label>
+          <label>{label('xRange')}</label>
           <input type="text" value={xRange} onChange={(e) => setXRange(e.target.value)} />
         </div>
         <div className="param-field">
-          <label>Y-axis range (optional — auto if left blank)</label>
+          <label>{label('yRange')}</label>
           <input type="text" value={yRange} onChange={(e) => setYRange(e.target.value)} />
         </div>
         <div className="param-field">
-          <label>{LEGEND_POSITION_PARAM.label}</label>
+          <label>{label('legendPosition')}</label>
           <select value={legendPosition} onChange={(e) => setLegendPosition(e.target.value)}>
-            {LEGEND_POSITION_PARAM.options.map((opt) => <option key={opt} value={opt}>{opt}</option>)}
+            {options(LEGEND_POSITION_PARAM)}
           </select>
         </div>
         <div className="param-field">
-          <label>{MARKER_STYLE_PARAM.label}</label>
+          <label>{label('markerStyle')}</label>
           <select value={markerStyle} onChange={(e) => setMarkerStyle(e.target.value)}>
-            {MARKER_STYLE_PARAM.options.map((opt) => <option key={opt} value={opt}>{opt}</option>)}
+            {options(MARKER_STYLE_PARAM)}
           </select>
         </div>
         <div className="param-field">
-          <label>Line width of the fit in pt (optional, 0.2 to 6; standard width if left blank)</label>
+          <label>{t('emLineWidth')}</label>
           <input type="text" value={lineWidth} onChange={(e) => setLineWidth(e.target.value)} />
         </div>
         <UploadWidget label={t('templateLabel')} files={templateFile}
@@ -250,14 +265,10 @@ export default function EffectiveMassForm({ module }) {
       </div>
 
       <div className="section-block">
-        <h2>3. Process & download</h2>
-        <p className="manual-help">
-          The mass value (table/CSV) is the main result most students need. The fit plot is
-          included as a diagnostic — use it to check whether your fitting parameters above were
-          a good choice before trusting the number.
-        </p>
+        <h2>{t('sectionProcess')}</h2>
+        <p className="manual-help">{t('emResultHelp')}</p>
         <button className="btn-primary" disabled={!canSubmit} onClick={handleSubmit}>
-          Process & download zip
+          {t('submitButton')}
         </button>
         <JobStatusIndicator status={jobStatus} />
         {error && <div className="error-message">{error}</div>}

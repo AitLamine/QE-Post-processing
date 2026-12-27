@@ -27,6 +27,7 @@ The **Feedback** button in the footer sends a message to the developer through F
 |---|---|
 | `lib/modules.js` | every module: files, parameters, sample data |
 | `lib/translations.js` | French and English text |
+| `lib/siliconSample.js`, `lib/gaasSample.js` | sample data computed from published models, made by scripts |
 | `components/TaskPage.jsx` | the page shared by all modules (effective mass has its own form) |
 | `components/FeedbackModal.jsx` | feedback form: address, app name and email subject are at the top |
 | `api/*.py` | one Vercel Python function per module; shared code in `api/_shared.py` |

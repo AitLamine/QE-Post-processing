@@ -1,6 +1,7 @@
 'use client'
 import { useState, useEffect } from 'react'
 import UploadWidget from './UploadWidget'
+import { useLang } from '@/lib/LangContext'
 
 // One file-role slot with its own independent upload/paste choice -- not a whole-form mode,
 // a per-field one. "Upload" is the default (real calculation files are what the parser is
@@ -12,6 +13,7 @@ import UploadWidget from './UploadWidget'
 // paste mode and filling in its own `sampleText` (the module's own placeholder content --
 // real, validated example data, not placeholder lorem-ipsum). A no-op until the first bump.
 export default function FileSlot({ label, filename, placeholder, sampleText, fillTrigger, onFilesChange }) {
+  const { t } = useLang()
   const [mode, setMode] = useState('upload')
   const [uploaded, setUploaded] = useState([])
   const [text, setText] = useState('')
@@ -57,11 +59,11 @@ export default function FileSlot({ label, filename, placeholder, sampleText, fil
         <div className="input-mode-toggle file-slot-toggle">
           <label className={`mode-toggle-option${mode === 'upload' ? ' checked' : ''}`}>
             <input type="radio" checked={mode === 'upload'} onChange={() => handleModeChange('upload')} />
-            Upload
+            {t('slotUpload')}
           </label>
           <label className={`mode-toggle-option${mode === 'paste' ? ' checked' : ''}`}>
             <input type="radio" checked={mode === 'paste'} onChange={() => handleModeChange('paste')} />
-            Paste instead
+            {t('slotPaste')}
           </label>
         </div>
       </div>
