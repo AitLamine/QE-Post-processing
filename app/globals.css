@@ -178,6 +178,83 @@ a { color: inherit; }
   text-decoration: none;
 }
 .footer-github-link:hover { color: var(--accent); }
+.footer-feedback-btn {
+  flex-shrink: 0;
+  white-space: nowrap;
+  background: transparent;
+  border: 1px solid var(--border);
+  color: var(--dim);
+  padding: 4px 12px;
+  cursor: pointer;
+  font-size: 0.68rem;
+  font-family: 'Share Tech Mono', monospace;
+  letter-spacing: 1px;
+  text-transform: uppercase;
+  transition: 0.2s;
+}
+.footer-feedback-btn:hover { border-color: var(--accent); color: var(--accent); }
+
+/* ── Feedback form ── */
+.feedback-overlay {
+  position: fixed;
+  inset: 0;
+  z-index: 100;
+  display: flex;
+  padding: 16px;
+  overflow-y: auto;
+  background: rgba(4, 4, 18, 0.82);
+}
+.feedback-modal {
+  width: 400px;
+  max-width: 100%;
+  margin: auto;
+  padding: 20px;
+  background: var(--panel);
+  border: 1px solid var(--border);
+  border-top: 3px solid var(--accent);
+}
+.fm-header { display: flex; align-items: center; justify-content: space-between; margin-bottom: 8px; }
+.fm-title { font-family: 'Share Tech Mono', monospace; color: var(--accent2); font-size: 0.95rem; letter-spacing: 1px; }
+.fm-close { background: transparent; border: none; color: var(--dim); font-size: 1rem; cursor: pointer; padding: 2px 6px; }
+.fm-close:hover { color: var(--text); }
+.fm-desc { font-size: 0.78rem; line-height: 1.5; }
+.fm-row { display: flex; gap: 8px; }
+.fm-row > div { flex: 1; min-width: 0; }
+.fm-label {
+  display: block;
+  margin: 12px 0 5px;
+  font-size: 0.72rem;
+  font-family: 'Share Tech Mono', monospace;
+  color: var(--accent);
+}
+.fm-label span { color: var(--dim); }
+.fm-input {
+  width: 100%;
+  background: var(--bg);
+  border: 1px solid var(--border);
+  color: var(--text);
+  padding: 8px 10px;
+  font-size: 0.82rem;
+  font-family: 'Exo 2', sans-serif;
+}
+.fm-input:focus { border-color: var(--accent); outline: none; }
+.fm-textarea { min-height: 90px; line-height: 1.5; resize: vertical; }
+.fm-rating { display: flex; gap: 4px; }
+.fm-rating button {
+  flex: 1;
+  padding: 6px 0;
+  background: var(--bg);
+  border: 1px solid var(--border);
+  color: var(--dim);
+  font-size: 0.95rem;
+  cursor: pointer;
+}
+.fm-rating button.active { border-color: var(--accent); color: var(--accent2); }
+.fm-submit { width: 100%; margin-top: 12px; }
+.fm-success { text-align: center; padding: 12px 0; }
+.fm-success-mark { font-size: 2rem; color: var(--green); }
+.fm-success-title { font-family: 'Share Tech Mono', monospace; color: var(--green); }
+.fm-success p { font-size: 0.82rem; margin: 6px 0 14px; }
 
 /* ── Intro ── */
 .intro { margin-bottom: 32px; }

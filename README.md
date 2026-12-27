@@ -19,6 +19,8 @@ and no input files are generated.
 
 Figures come as PNG, LaTeX (pgfplots) with a compiled PDF, or both.
 
+The **Feedback** button in the footer sends a message to the developer through Formspree, marked "[QE Lab]".
+
 ## Layout
 
 | Path | Role |
@@ -26,6 +28,7 @@ Figures come as PNG, LaTeX (pgfplots) with a compiled PDF, or both.
 | `lib/modules.js` | every module: files, parameters, sample data |
 | `lib/translations.js` | French and English text |
 | `components/TaskPage.jsx` | the page shared by all modules (effective mass has its own form) |
+| `components/FeedbackModal.jsx` | feedback form: address, app name and email subject are at the top |
 | `api/*.py` | one Vercel Python function per module; shared code in `api/_shared.py` |
 | `scripts/` | the processing scripts the functions call |
 | `scripts/common/pgfplots_export.py` | LaTeX export and PDF compile |

@@ -1,12 +1,15 @@
 'use client'
-import { useEffect, useState } from 'react'
+import { useCallback, useEffect, useState } from 'react'
 import Header from './Header'
 import Footer from './Footer'
+import FeedbackModal from './FeedbackModal'
 import { LangContext } from '@/lib/LangContext'
 
 export default function AppShell({ children }) {
   const [theme, setThemeState] = useState('dark')
   const [lang, setLangState] = useState('en')
+  const [feedbackOpen, setFeedbackOpen] = useState(false)
+  const closeFeedback = useCallback(() => setFeedbackOpen(false), [])
 
   // Restore-only: reads localStorage once on mount, never writes. Writing
   // happens exclusively in the toggle functions below, so there's no race
@@ -49,7 +52,8 @@ export default function AppShell({ children }) {
       <div className="app-shell">
         <Header theme={theme} onToggleTheme={() => setTheme((t) => (t === 'dark' ? 'light' : 'dark'))} />
         <main className="main">{children}</main>
-        <Footer />
+        <Footer onFeedback={() => setFeedbackOpen(true)} />
+        <FeedbackModal open={feedbackOpen} onClose={closeFeedback} />
       </div>
     </LangContext.Provider>
   )
