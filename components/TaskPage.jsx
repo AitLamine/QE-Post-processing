@@ -79,6 +79,11 @@ export default function TaskPage({ module }) {
   const canSubmit = activeFiles.length > 0 && jobStatus !== 'processing'
   const inputFiles = moduleInputFiles(module, lang)
 
+  function handleSampleClick() {
+    setSampleTrigger((n) => n + 1)
+    if (module.sampleParameters) setValues((prev) => ({ ...prev, ...module.sampleParameters }))
+  }
+
   async function handleSubmit() {
     setError('')
     setJobStatus('processing')
@@ -200,7 +205,7 @@ export default function TaskPage({ module }) {
           </div>
         )}
         {(hasFileSlots || isPdosModule) && (
-          <SampleDataLink onClick={() => setSampleTrigger((n) => n + 1)} />
+          <SampleDataLink onClick={handleSampleClick} />
         )}
       </div>
 
@@ -216,7 +221,7 @@ export default function TaskPage({ module }) {
         {supportsLatexTemplate && (
           <div style={{ marginTop: 16 }}>
             <UploadWidget
-              label="Custom LaTeX template (optional, .tex) — your own pgfplots template; the generated axis is spliced in wherever it contains %%PGFPLOTS_AXIS%%, otherwise it's appended"
+              label={t('templateLabel')}
               files={templateFile}
               onChange={(f) => setTemplateFile(f.slice(-1))}
             />

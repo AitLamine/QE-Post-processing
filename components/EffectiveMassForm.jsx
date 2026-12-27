@@ -4,6 +4,7 @@ import UploadWidget from './UploadWidget'
 import FileSlot from './FileSlot'
 import JobStatusIndicator from './JobStatusIndicator'
 import { useLang } from '@/lib/LangContext'
+import { LEGEND_POSITION_PARAM, MARKER_STYLE_PARAM } from '@/lib/modules'
 
 const AXIS_LABELS = { x: 'X-direction', y: 'Y-direction', z: 'Z-direction' }
 const BOHR_TO_ANGSTROM = 0.529177210903
@@ -41,6 +42,9 @@ export default function EffectiveMassForm({ module }) {
   const [figureFormat, setFigureFormat] = useState('PNG')
   const [xRange, setXRange] = useState('')
   const [yRange, setYRange] = useState('')
+  const [legendPosition, setLegendPosition] = useState(LEGEND_POSITION_PARAM.default)
+  const [markerStyle, setMarkerStyle] = useState(MARKER_STYLE_PARAM.default)
+  const [lineWidth, setLineWidth] = useState('')
   const [templateFile, setTemplateFile] = useState([])
   const [jobStatus, setJobStatus] = useState('idle')
   const [error, setError] = useState('')
@@ -82,6 +86,7 @@ export default function EffectiveMassForm({ module }) {
         materialLabel,
         figureFormat,
         xRange, yRange,
+        legendPosition, markerStyle, lineWidth,
       }
       formData.append('parameters', JSON.stringify(parameters))
 
@@ -224,7 +229,23 @@ export default function EffectiveMassForm({ module }) {
           <label>Y-axis range (optional — auto if left blank)</label>
           <input type="text" value={yRange} onChange={(e) => setYRange(e.target.value)} />
         </div>
-        <UploadWidget label="Custom LaTeX template (optional, .tex)" files={templateFile}
+        <div className="param-field">
+          <label>{LEGEND_POSITION_PARAM.label}</label>
+          <select value={legendPosition} onChange={(e) => setLegendPosition(e.target.value)}>
+            {LEGEND_POSITION_PARAM.options.map((opt) => <option key={opt} value={opt}>{opt}</option>)}
+          </select>
+        </div>
+        <div className="param-field">
+          <label>{MARKER_STYLE_PARAM.label}</label>
+          <select value={markerStyle} onChange={(e) => setMarkerStyle(e.target.value)}>
+            {MARKER_STYLE_PARAM.options.map((opt) => <option key={opt} value={opt}>{opt}</option>)}
+          </select>
+        </div>
+        <div className="param-field">
+          <label>Line width of the fit in pt (optional, 0.2 to 6; standard width if left blank)</label>
+          <input type="text" value={lineWidth} onChange={(e) => setLineWidth(e.target.value)} />
+        </div>
+        <UploadWidget label={t('templateLabel')} files={templateFile}
                       onChange={(files) => setTemplateFile(files.slice(-1))} />
       </div>
 
