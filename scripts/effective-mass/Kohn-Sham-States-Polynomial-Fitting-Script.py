@@ -231,7 +231,8 @@ def create_enhanced_plot(k, E, results, input_filename, plot_settings, save_plot
                             label=f'{results["extremum_type"].title()} ± Error')
 
             # Formatting
-            plt.xlabel('k (Å⁻¹)', fontsize=12)
+            # bands.x prints k in units of 2π/a (a = celldm(1)), not in 1/Å
+            plt.xlabel('k (2π/a)', fontsize=12)
             plt.ylabel('E (eV)', fontsize=12)
             plt.title(mpl_label(plot_title), fontsize=14)
             plt.xlim(xlim)
@@ -271,7 +272,7 @@ def create_enhanced_plot(k, E, results, input_filename, plot_settings, save_plot
         dat_paths = export_pgfplots(
             tex_filename,
             curves,
-            xlabel=r"k (\AA$^{-1}$)",
+            xlabel=r"k ($2\pi/a$)",
             ylabel="E (eV)",
             xlim=xlim,
             ylim=ylim,

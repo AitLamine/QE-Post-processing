@@ -199,13 +199,13 @@ def write_info_file(filename, data, m_eff, lattice):
 
         # Second derivative
         f.write("SECOND DERIVATIVE:\n")
-        f.write(f"∂²E/∂k² = {data['second_derivative']:.8f} eV·Å²\n")
+        f.write(f"∂²E/∂k² = {data['second_derivative']:.8f} eV/(2π/a)²\n")
         f.write(f"Note: DS = a = {data['a']:.8f}\n\n")
 
         # Extremum
         f.write("EXTREMUM INFORMATION:\n")
         f.write(f"Type: {data['extremum_type']}\n")
-        f.write(f"k-position: {data['k_extremum']:.8f} Å⁻¹\n")
+        f.write(f"k-position: {data['k_extremum']:.8f} (2π/a)\n")
         f.write(f"Energy: {data['E_extremum']:.8f} eV\n\n")
 
         # Fit quality
@@ -272,7 +272,7 @@ def print_summary(data, m_eff, lattice, output_plot, output_info):
 
     print(f"\nEXTREMUM:")
     print(f"Type: {data['extremum_type']}")
-    print(f"Position: k = {data['k_extremum']:.6f} Å⁻¹")
+    print(f"Position: k = {data['k_extremum']:.6f} (2π/a)")
     print(f"Energy: E = {data['E_extremum']:.6f} eV")
 
     print(f"\nFIT QUALITY:")
