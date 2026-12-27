@@ -15,7 +15,9 @@ import sys
 import zipfile
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
-from _shared import BaseTaskHandler, PipelineError, classify_output_folder, safe_filename  # noqa: E402
+from _shared import (  # noqa: E402
+    BaseTaskHandler, PipelineError, classify_output_folder, safe_filename, style_settings,
+)
 
 sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "scripts", "electronic"))
 from pdos_plotter import plot_pdos, detect_efermi_from_dos_file  # noqa: E402
@@ -95,6 +97,7 @@ class handler(BaseTaskHandler):
             "x_range": parameters.get("xRange") or "",
             "y_range": parameters.get("yRange") or "",
             "template_path": None,
+            **style_settings(parameters),
         }
         template_uploads = files.get("templateFile") or []
         if template_uploads:

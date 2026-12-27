@@ -29,7 +29,9 @@ sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from bands_dos_utils import load_bands_gnu, load_dos, split_occupied_unoccupied, parse_kpath_ticks  # noqa: E402
 
 sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "common"))
-from pgfplots_export import Curve, export_pgfplots, resolve_range, compile_pgfplots_to_pdf  # noqa: E402
+from pgfplots_export import (  # noqa: E402
+    Curve, compile_pgfplots_to_pdf, export_pgfplots, mpl_label, resolve_line_width, resolve_range,
+)
 
 DEFAULT_PLOT_SETTINGS = {
     'x_range': '',
@@ -76,6 +78,8 @@ def plot_bands_dos(bands_gnu_path, dos_path, out_dir, tag, energy_shift=None,
     figure_format = (plot_settings.get('figure_format') or 'png').lower()
     want_png = figure_format in ('png', 'both')
     want_latex = figure_format in ('latex', 'both')
+    png_width = resolve_line_width(plot_settings.get('line_width'), 1.2)
+    tex_width = resolve_line_width(plot_settings.get('line_width'), 1.5)
 
     all_k = [k for band in (occupied + unoccupied) for k, _ in band]
     all_e = [e for band in (occupied + unoccupied) for _, e in band]
@@ -99,15 +103,15 @@ def plot_bands_dos(bands_gnu_path, dos_path, out_dir, tag, energy_shift=None,
         plt.figure(figsize=(8, 6))
         for band in drawn_occupied:
             k, e = zip(*band)
-            plt.plot(k, e, color='teal', linewidth=1.2)
+            plt.plot(k, e, color='teal', linewidth=png_width)
         for band in drawn_unoccupied:
             k, e = zip(*band)
-            plt.plot(k, e, color='purple', linewidth=1.2)
+            plt.plot(k, e, color='purple', linewidth=png_width)
         plt.axhline(0, color='magenta', linewidth=1)
         for pos, label in ticks:
             plt.axvline(pos, color='gray', linewidth=0.8)
         if ticks:
-            plt.xticks([p for p, _ in ticks], [l for _, l in ticks])
+            plt.xticks([p for p, _ in ticks], [mpl_label(l) for _, l in ticks])
         plt.xlim(k_xlim)
         plt.ylim(energy_ylim)
         plt.ylabel('Energy (eV)')
@@ -129,13 +133,14 @@ def plot_bands_dos(bands_gnu_path, dos_path, out_dir, tag, energy_shift=None,
         )
         dat_paths = export_pgfplots(
             tex_path, curves, xlabel='K-points path', ylabel='Energy (eV)',
-            xlim=k_xlim, ylim=energy_ylim, legend=False,
+            xlim=k_xlim, ylim=energy_ylim, legend=False, line_width=tex_width,
             template_path=plot_settings.get('template_path'),
             xtick_labels=ticks or None,
         )
         out_paths.append(tex_path)
         out_paths.extend(dat_paths)
-        pdf_path = compile_pgfplots_to_pdf(tex_path)
+        pdf_path = compile_pgfplots_to_pdf(
+            tex_path, custom_template=bool(plot_settings.get('template_path')))
         if pdf_path:
             out_paths.append(pdf_path)
 
@@ -151,7 +156,7 @@ def plot_bands_dos(bands_gnu_path, dos_path, out_dir, tag, energy_shift=None,
     if want_png:
         png_path = os.path.join(out_dir, f"DOS_{tag}.png")
         plt.figure(figsize=(4, 6))
-        plt.plot(dos_values, dos_energies_shifted, color='blue', linewidth=1.2)
+        plt.plot(dos_values, dos_energies_shifted, color='blue', linewidth=png_width)
         plt.axhline(0, color='magenta', linewidth=1)
         plt.xlim(dos_xlim)
         plt.ylim(energy_ylim)
@@ -171,12 +176,13 @@ def plot_bands_dos(bands_gnu_path, dos_path, out_dir, tag, energy_shift=None,
         dat_paths = export_pgfplots(
             tex_path, curves,
             xlabel='DOS (states/eV)', ylabel='Energy (eV)',
-            xlim=dos_xlim, ylim=energy_ylim, legend=False,
+            xlim=dos_xlim, ylim=energy_ylim, legend=False, line_width=tex_width,
             template_path=plot_settings.get('template_path'),
         )
         out_paths.append(tex_path)
         out_paths.extend(dat_paths)
-        pdf_path = compile_pgfplots_to_pdf(tex_path)
+        pdf_path = compile_pgfplots_to_pdf(
+            tex_path, custom_template=bool(plot_settings.get('template_path')))
         if pdf_path:
             out_paths.append(pdf_path)
 

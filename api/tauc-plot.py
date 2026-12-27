@@ -114,7 +114,7 @@ def _run_approach(label, input_file, fit_window, electronic_gap, transition_type
             template_path=template_path,
         )
         result["tex_path"] = tex_path
-        pdf_path = compile_pgfplots_to_pdf(tex_path)
+        pdf_path = compile_pgfplots_to_pdf(tex_path, custom_template=bool(template_path))
         if pdf_path:
             result["pdf_path"] = pdf_path
     return result

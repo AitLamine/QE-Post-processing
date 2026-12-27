@@ -52,6 +52,17 @@ def safe_filename(name, fallback="upload"):
     return base if base and base not in (".", "..") else fallback
 
 
+def style_settings(parameters):
+    """Optional figure-style values, passed on as typed: the plotting code falls back to each
+    module's own default when one is blank or out of range (scripts/common/pgfplots_export.py).
+    """
+    return {
+        "line_width": parameters.get("lineWidth") or "",
+        "legend_position": parameters.get("legendPosition") or "best",
+        "marker_style": parameters.get("markerStyle") or "circle",
+    }
+
+
 class PipelineError(Exception):
     """Raised for any problem we can explain in plain language to the student."""
 

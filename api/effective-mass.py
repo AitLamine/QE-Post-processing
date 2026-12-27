@@ -71,7 +71,7 @@ from email.parser import BytesParser
 from http.server import BaseHTTPRequestHandler
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
-from _shared import safe_filename, subprocess_env  # noqa: E402
+from _shared import safe_filename, style_settings, subprocess_env  # noqa: E402
 
 SCRIPTS_DIR = os.path.abspath(
     os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "scripts", "effective-mass")
@@ -217,7 +217,7 @@ def _run_direction(parameters, files, scratch_dir, template_path):
             "legend_show": _bool(parameters.get("legendShow"), True),
             "legend_label_data": parameters.get("legendLabelData") or "DFT data points",
             "legend_label_fit": parameters.get("legendLabelFit") or "Fitted parabola",
-            "legend_position": parameters.get("legendPosition") or "best",
+            **style_settings(parameters),
             "figure_format": figure_format,
             "template_path": template_path,
         },
@@ -344,7 +344,10 @@ def _run_direction(parameters, files, scratch_dir, template_path):
 def _build_readme(module_title, parameters, direction_results, template_path):
     lines = [f"{module_title} — Results", ""]
     if template_path:
-        lines.append("Custom LaTeX template: supplied and used for the pgfplots export.")
+        lines.append(
+            "Custom LaTeX template: supplied and used for the pgfplots export. Compile the .tex "
+            "files yourself (for example in Overleaf); no PDF is included."
+        )
     lines.append("")
 
     for dr in direction_results:

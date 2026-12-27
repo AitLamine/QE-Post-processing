@@ -29,7 +29,10 @@ except ImportError:
     print("Warning: matplotlib not available. Plots will be skipped.")
 
 sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "common"))
-from pgfplots_export import Curve, export_pgfplots, resolve_range, compile_pgfplots_to_pdf  # noqa: E402
+from pgfplots_export import (  # noqa: E402
+    MARKER_STYLES, Curve, compile_pgfplots_to_pdf, export_pgfplots, mpl_label,
+    mpl_legend_kwargs, resolve_line_width, resolve_range,
+)
 
 DEFAULT_PLOT_SETTINGS = {
     "x_range": "",
@@ -38,21 +41,11 @@ DEFAULT_PLOT_SETTINGS = {
     "legend_label_data": "DFT data points",
     "legend_label_fit": "Fitted parabola",
     "legend_position": "best",
+    "line_width": "",
+    "marker_style": "circle",
     "figure_format": "png",
     "template_path": None,
 }
-
-# matplotlib understands these loc strings natively except "outside", which
-# needs an explicit bbox_to_anchor to place the legend outside the axes.
-_MPL_LEGEND_KWARGS = {
-    "best": {"loc": "best"},
-    "upper right": {"loc": "upper right"},
-    "upper left": {"loc": "upper left"},
-    "lower right": {"loc": "lower right"},
-    "lower left": {"loc": "lower left"},
-    "outside": {"loc": "center left", "bbox_to_anchor": (1.02, 0.5)},
-}
-
 
 def load_plot_settings():
     settings = dict(DEFAULT_PLOT_SETTINGS)
@@ -177,6 +170,11 @@ def create_enhanced_plot(k, E, results, input_filename, plot_settings, save_plot
     want_latex = figure_format in ("latex", "both")
     legend_show = plot_settings.get("legend_show", True)
     legend_position = plot_settings.get("legend_position", "best")
+    marker_style = str(plot_settings.get("marker_style") or "circle").lower()
+    if marker_style not in MARKER_STYLES:
+        marker_style = "circle"
+    png_width = resolve_line_width(plot_settings.get("line_width"), 2)
+    tex_width = resolve_line_width(plot_settings.get("line_width"), 1.5)
     label_data = plot_settings.get("legend_label_data") or "DFT data points"
     label_fit = plot_settings.get("legend_label_fit") or "Fitted parabola"
     direction_label = plot_settings.get("direction_label")
@@ -216,8 +214,9 @@ def create_enhanced_plot(k, E, results, input_filename, plot_settings, save_plot
             plt.figure(figsize=(12, 8))
 
             # Plot original data and fitted curve
-            plt.plot(k, E, 'ro', label=label_data, markersize=6, alpha=0.7)
-            plt.plot(k_fit, E_fit, 'b-', label=label_fit, linewidth=2)
+            plt.plot(k, E, color='r', marker=MARKER_STYLES[marker_style][0], linestyle='none',
+                     label=label_data, markersize=6, alpha=0.7)
+            plt.plot(k_fit, E_fit, 'b-', label=label_fit, linewidth=png_width)
 
             # Plot confidence bands
             plt.fill_between(k_fit, E_fit - E_fit_err, E_fit + E_fit_err,
@@ -234,11 +233,11 @@ def create_enhanced_plot(k, E, results, input_filename, plot_settings, save_plot
             # Formatting
             plt.xlabel('k (Å⁻¹)', fontsize=12)
             plt.ylabel('E (eV)', fontsize=12)
-            plt.title(plot_title, fontsize=14)
+            plt.title(mpl_label(plot_title), fontsize=14)
             plt.xlim(xlim)
             plt.ylim(ylim)
             if legend_show:
-                plt.legend(fontsize=10, **_MPL_LEGEND_KWARGS.get(legend_position, {"loc": "best"}))
+                plt.legend(fontsize=10, **mpl_legend_kwargs(legend_position))
             plt.grid(True, alpha=0.3)
 
             # Enhanced fit information
@@ -263,8 +262,9 @@ def create_enhanced_plot(k, E, results, input_filename, plot_settings, save_plot
         # range, legend position/visibility, and an optional uploaded
         # template (template_path with a %%PGFPLOTS_AXIS%% token).
         curves = [
-            Curve(x=list(k), y=list(E), label=label_data if legend_show else ""),
-            Curve(x=list(k_fit), y=list(E_fit), label=label_fit if legend_show else ""),
+            Curve(x=list(k_fit), y=list(E_fit), label=label_fit if legend_show else "", color="blue"),
+            Curve(x=list(k), y=list(E), label=label_data if legend_show else "", color="red",
+                  marker=marker_style),
         ]
         tex_filename = f"{base_name}_scipy_fitting_plot.tex"
         template_path = plot_settings.get("template_path") or None
@@ -277,13 +277,14 @@ def create_enhanced_plot(k, E, results, input_filename, plot_settings, save_plot
             ylim=ylim,
             legend=legend_show,
             legend_position=legend_position,
+            line_width=tex_width,
             template_path=template_path,
             title=plot_title,
         )
         print(f"✓ LaTeX (pgfplots) figure saved to: {tex_filename}")
         saved_files.append(tex_filename)
         saved_files.extend(dat_paths)
-        pdf_path = compile_pgfplots_to_pdf(tex_filename)
+        pdf_path = compile_pgfplots_to_pdf(tex_filename, custom_template=bool(template_path))
         if pdf_path:
             print(f"✓ Compiled PDF saved to: {pdf_path}")
             saved_files.append(pdf_path)

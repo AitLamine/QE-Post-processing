@@ -25,6 +25,7 @@ Kept as one image per species (not stacked into one multi-panel figure), per the
 import argparse
 import json
 import os
+import re
 import sys
 
 import matplotlib
@@ -36,7 +37,10 @@ from pdos_utils import aggregate_by_explicit_labels, ORBITAL_COLORS  # noqa: E40
 from bands_dos_utils import EFERMI_RE  # noqa: E402
 
 sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "common"))
-from pgfplots_export import Curve, export_pgfplots, resolve_range, compile_pgfplots_to_pdf  # noqa: E402
+from pgfplots_export import (  # noqa: E402
+    Curve, compile_pgfplots_to_pdf, export_pgfplots, mpl_label, mpl_legend_kwargs,
+    resolve_line_width, resolve_range,
+)
 
 # Default energy-axis window (eV, relative to the VBM/Fermi reference at 0): a raw pdos_atm
 # file's energy grid spans projwfc.x's full SCF window, typically down into deep semicore/core
@@ -81,6 +85,13 @@ def detect_efermi_from_dos_file(dos_path):
     return None
 
 
+def _species_slug(species, index):
+    """File-name-safe species name: 'Zn' stays 'Zn'; anything with characters that don't belong
+    in a file name (the label is free text, so possibly a path) becomes 'species-<n>'.
+    """
+    return species if re.fullmatch(r'[A-Za-z0-9+_-]+', species) else f"species-{index + 1}"
+
+
 def plot_pdos(file_entries, out_dir, tag, energy_shift, plot_settings=None):
     """file_entries: list of dicts {'species', 'orbital', 'shell', 'path'}, one per uploaded
     pdos_atm file, explicitly labeled by the caller. `energy_shift` (eV) is required (resolve
@@ -115,6 +126,8 @@ def plot_pdos(file_entries, out_dir, tag, energy_shift, plot_settings=None):
     figure_format = (plot_settings.get('figure_format') or 'png').lower()
     want_png = figure_format in ('png', 'both')
     want_latex = figure_format in ('latex', 'both')
+    line_width = resolve_line_width(plot_settings.get('line_width'), 1.5)
+    legend_position = plot_settings.get('legend_position')
 
     for panel_idx, species in enumerate(species_order):
         curves = []
@@ -131,6 +144,7 @@ def plot_pdos(file_entries, out_dir, tag, energy_shift, plot_settings=None):
 
         if not curves:
             continue
+        slug = _species_slug(species, panel_idx)
 
         all_energies = curves[0][1]
         all_ldos_values = [v for _, _, ldos, _ in curves for v in ldos]
@@ -141,16 +155,16 @@ def plot_pdos(file_entries, out_dir, tag, energy_shift, plot_settings=None):
         ylim = resolve_range(plot_settings.get('y_range'), all_ldos_values, pad_frac=0.05)
 
         if want_png:
-            png_path = os.path.join(out_dir, f"pDOS-{species}_{tag}.png")
+            png_path = os.path.join(out_dir, f"pDOS-{slug}_{tag}.png")
             plt.figure(figsize=(8, 6))
             for label, energies, ldos, color in curves:
-                plt.plot(energies, ldos, color=color, linewidth=1.5, label=label)
+                plt.plot(energies, ldos, color=color, linewidth=line_width, label=mpl_label(label))
             plt.axvline(0, color='gray', linestyle='--', linewidth=1)
             plt.xlabel('Energy (eV)')
             plt.ylabel('pDOS (states/eV)')
             plt.xlim(xlim)
             plt.ylim(ylim)
-            plt.legend()
+            plt.legend(**mpl_legend_kwargs(legend_position))
             plt.grid(True, alpha=0.3)
             plt.tight_layout()
             plt.savefig(png_path, dpi=300)
@@ -158,7 +172,7 @@ def plot_pdos(file_entries, out_dir, tag, energy_shift, plot_settings=None):
             out_paths.append(png_path)
 
         if want_latex:
-            tex_path = os.path.join(out_dir, f"pDOS-{species}_{tag}.tex")
+            tex_path = os.path.join(out_dir, f"pDOS-{slug}_{tag}.tex")
             # Vertical gray dashed VBM/Fermi reference line at E=0, matching the PNG path's
             # plt.axvline(0, ...) and Figure-pDos-PBESOL-PlusU.tex's own convention.
             vbm_line = Curve(x=[0, 0], y=[ylim[0], ylim[1]], color='gray', dashed=True)
@@ -167,11 +181,13 @@ def plot_pdos(file_entries, out_dir, tag, energy_shift, plot_settings=None):
                 [vbm_line] + [Curve(x=e, y=ldos, label=label, color=color) for label, e, ldos, color in curves],
                 xlabel='Energy (eV)', ylabel='pDOS (states/eV)',
                 xlim=xlim, ylim=ylim,
+                line_width=line_width, legend_position=legend_position,
                 template_path=plot_settings.get('template_path'),
             )
             out_paths.append(tex_path)
             out_paths.extend(dat_paths)
-            pdf_path = compile_pgfplots_to_pdf(tex_path)
+            pdf_path = compile_pgfplots_to_pdf(
+                tex_path, custom_template=bool(plot_settings.get('template_path')))
             if pdf_path:
                 out_paths.append(pdf_path)
 

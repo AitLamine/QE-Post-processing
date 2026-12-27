@@ -23,7 +23,9 @@ from eps_utils import (load_eps_file, AXIS_INDEX, MAGNITUDE_FUNCS, MAGNITUDE_YLA
                         energy_to_wavelength_nm, DEFAULT_WAVELENGTH_RANGE_NM)
 
 sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "common"))
-from pgfplots_export import Curve, export_pgfplots, resolve_range, compile_pgfplots_to_pdf  # noqa: E402
+from pgfplots_export import (  # noqa: E402
+    Curve, compile_pgfplots_to_pdf, export_pgfplots, resolve_line_width, resolve_range,
+)
 
 DEFAULT_PLOT_SETTINGS = {
     'x_range': '',
@@ -94,6 +96,8 @@ def plot_optical_magnitudes(epsr_path, epsi_path, out_dir, tag, magnitudes,
     figure_format = (plot_settings.get('figure_format') or 'png').lower()
     want_png = figure_format in ('png', 'both')
     want_latex = figure_format in ('latex', 'both')
+    png_width = resolve_line_width(plot_settings.get('line_width'), 1.8)
+    tex_width = resolve_line_width(plot_settings.get('line_width'), 1.5)
     if plot_settings.get('x_range'):
         xlim = resolve_range(plot_settings.get('x_range'), x_values, pad_frac=0.01)
     elif use_wavelength:
@@ -108,7 +112,7 @@ def plot_optical_magnitudes(epsr_path, epsi_path, out_dir, tag, magnitudes,
         if want_png:
             png_path = os.path.join(out_dir, f"{slug}_{tag}.png")
             plt.figure(figsize=(8, 6))
-            plt.plot(x_values, values, 'b-', linewidth=1.8)
+            plt.plot(x_values, values, 'b-', linewidth=png_width)
             plt.xlabel(xlabel)
             plt.ylabel(ylabel)
             plt.xlim(xlim)
@@ -124,12 +128,13 @@ def plot_optical_magnitudes(epsr_path, epsi_path, out_dir, tag, magnitudes,
                 tex_path,
                 [Curve(x=x_values, y=values, label=name)],
                 xlabel=xlabel, ylabel=ylabel,
-                xlim=xlim, ylim=ylim,
+                xlim=xlim, ylim=ylim, line_width=tex_width,
                 template_path=plot_settings.get('template_path'),
             )
             out_paths.append(tex_path)
             out_paths.extend(dat_paths)
-            pdf_path = compile_pgfplots_to_pdf(tex_path)
+            pdf_path = compile_pgfplots_to_pdf(
+                tex_path, custom_template=bool(plot_settings.get('template_path')))
             if pdf_path:
                 out_paths.append(pdf_path)
 

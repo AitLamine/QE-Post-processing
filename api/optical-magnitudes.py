@@ -14,7 +14,9 @@ import sys
 import zipfile
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
-from _shared import BaseTaskHandler, PipelineError, classify_output_folder, save_upload  # noqa: E402
+from _shared import (  # noqa: E402
+    BaseTaskHandler, PipelineError, classify_output_folder, save_upload, style_settings,
+)
 
 sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "scripts", "optical"))
 from optical_magnitudes_plotter import plot_optical_magnitudes  # noqa: E402
@@ -59,6 +61,7 @@ class handler(BaseTaskHandler):
             "x_range": parameters.get("xRange") or "",
             "y_range": parameters.get("yRange") or "",
             "template_path": None,
+            **style_settings(parameters),
         }
         template_uploads = files.get("templateFile") or []
         if template_uploads:

@@ -16,7 +16,7 @@ import re
 import sys
 
 sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "common"))
-from pgfplots_export import auto_range, compile_pgfplots_to_pdf  # noqa: E402
+from pgfplots_export import auto_range, tex_label  # noqa: E402
 
 PLACEHOLDER_TOKEN = "%%PGFPLOTS_AXIS%%"
 
@@ -154,11 +154,17 @@ def export_tauc_tex(tauc_data_path, gap_results_path, output_tex_path, transitio
         # fall anywhere on the axis, so the label/arrow position is derived from the gap's own
         # relative x-position instead of a hardcoded constant.
         gap_rel = (best["band_gap"] - xlim[0]) / (xlim[1] - xlim[0]) if xlim[1] > xlim[0] else 0.5
-        end_rel = max(0.08, min(0.95, gap_rel - 0.02))
-        start_rel = max(0.02, end_rel - 0.14)
+        if gap_rel < 0.4:
+            # A gap near the left edge (the usual case on a 0-15 eV axis) leaves no room for the
+            # value on its left, where the axis would clip it: label from the right instead.
+            end_rel, side = gap_rel + 0.02, "right"
+            start_rel = max(end_rel + 0.14, 0.34)
+        else:
+            end_rel, side = min(0.95, gap_rel - 0.02), "left"
+            start_rel = end_rel - 0.14
         lines.append(
             rf"\draw[-stealth, {arrow_color}, line cap=round, line width=1pt] "
-            f"(rel axis cs: {start_rel:.4f}, {y_rel:.4f}) node[left, font=\\footnotesize] "
+            f"(rel axis cs: {start_rel:.4f}, {y_rel:.4f}) node[{side}, font=\\footnotesize] "
             f"{{{label_tex}={best['band_gap']:.3f}\\,eV}} -- (rel axis cs: {end_rel:.4f}, {y_rel:.4f}) -- "
             f"(axis cs: {best['band_gap']:.4f}, 0);"
         )
@@ -167,12 +173,12 @@ def export_tauc_tex(tauc_data_path, gap_results_path, output_tex_path, transitio
     _add_fit(best_e, "orange", "purple", r"$E_{\mathrm{g},\mathrm{e}}$", 0.75)
 
     if material_label:
-        lines.append(f"\\node [anchor=north west, xshift=2pt, yshift=-2pt] at (rel axis cs: 0.02, 1) {{{material_label}}};")
-    lines.append(f"\\node [anchor=north east, xshift=-2pt, yshift=-2pt] at (rel axis cs: 0.98, 1) {{{approach_label}}};")
+        lines.append(f"\\node [anchor=north west, xshift=2pt, yshift=-2pt] at (rel axis cs: 0.02, 1) {{{tex_label(material_label)}}};")
+    lines.append(f"\\node [anchor=north east, xshift=-2pt, yshift=-2pt] at (rel axis cs: 0.98, 1) {{{tex_label(approach_label)}}};")
     n_str = "2" if exponent == 2.0 else ("1/2" if exponent == 0.5 else f"{exponent:g}")
     lines.append(
         r"\node [anchor=south west, xshift=+2pt, yshift=+2pt] at (rel axis cs: 0, 0) "
-        f"{{\\color{{Brown}} Tauc exponent $n={n_str}$ ({transition_type})}};"
+        f"{{\\color{{Brown}} Tauc exponent $n={n_str}$ ({tex_label(transition_type)})}};"
     )
     lines.append(r"\end{axis}")
     axis_block = "\n".join(lines)
