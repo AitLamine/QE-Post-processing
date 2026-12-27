@@ -92,12 +92,7 @@ a { color: inherit; }
   text-transform: uppercase;
   white-space: nowrap;
 }
-.header-dot {
-  width: 6px; height: 6px;
-  border-radius: 50%;
-  background: var(--accent);
-  flex-shrink: 0;
-}
+.header-icon { display: block; flex-shrink: 0; }
 
 .btn-action {
   padding: 7px 12px;
