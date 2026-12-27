@@ -220,7 +220,7 @@ def write_info_file(filename, data, m_eff, lattice):
 
         if is_manual:
             f.write("Lattice constant, MANUALLY ENTERED by the student (not parsed from a\n")
-            f.write("QE file - use Auto mode for a QE-derived value with full provenance):\n")
+            f.write("QE file - check it against your own calculation):\n")
             f.write(f"  a = {a_lattice:.6f} Ang = {a_lattice*1e-10:.4e} m\n")
             f.write("  K-path axis for this direction: not applicable (manual mode)\n\n")
         else:

@@ -1,22 +1,14 @@
 #!/usr/bin/env python3
 """
-"Manual mode" counterpart to Detect-Configuration.py.
+First step of the effective-mass pipeline: writes material_config.json from typed values.
 
-Auto mode (Detect-Configuration.py) parses the lattice constant and VBM/CBM
-band indices from a full set of raw QE input/output files. Manual mode skips
-that upload: the student instead types the lattice constant (Angstrom) and
-the VBM band index directly, and uploads only the band-structure data file
-(a full multi-band bands.x `.dat.gnu`, or a single already-extracted band
-file with just one blank-line-delimited block).
+The student types the lattice constant (Angstrom) and the VBM band index and provides only the
+band-structure data file (a full multi-band bands.x `.dat.gnu`, or a single already-extracted
+band file with just one blank-line-delimited block), so no crystal-structure file is needed.
 
-This script writes material_config.json in EXACTLY the same schema that
-Detect-Configuration.py produces (same top-level keys, same "lattice" and
-"band_edges" sub-schemas), so every later pipeline step
-(Kohn-Sham-States-Extraction.py onward) runs identically regardless of which
-of the two scripts produced the file. Fields that auto mode derives from QE
-files but manual mode has no source for (ibrav, celldm, nelec, noncolin) are
-set to null and the source_file fields say "manually entered" instead of a
-path, so provenance is still honest in the final README/info files.
+Every later pipeline step (Kohn-Sham-States-Extraction.py onward) reads material_config.json.
+Fields with no typed source (ibrav, celldm, nelec, noncolin) are null and the source_file fields
+say "manually entered", so provenance stays honest in the final README/info files.
 
 Usage:
     python3 Manual-Configuration.py <band_data_file> <direction_label> \\
@@ -24,22 +16,15 @@ Usage:
         [n_bands_below_vbm] [n_bands_above_cbm] [points_around_extremum] \\
         [material_label]
 
-n_bands_below_vbm/n_bands_above_cbm/points_around_extremum/material_label are
-optional and default the same way Detect-Configuration.py's
-DEFAULT_SETTINGS/Pipeline-Settings.json do. Plot settings (axis range,
-legend, figure format) are read from Pipeline-Settings.json if present in the
-current directory, same as Detect-Configuration.py, so a single settings
-payload from the API layer covers both modes.
+n_bands_below_vbm/n_bands_above_cbm/points_around_extremum/material_label are optional.
+Plot settings (axis range, legend, figure format, style) are read from Pipeline-Settings.json if
+present in the current directory.
 """
 
 import sys
 import os
 import json
 
-# Kept in sync with Detect-Configuration.py's DEFAULT_PLOT_SETTINGS. Duplicated
-# (rather than imported) because "Detect-Configuration.py" is not a valid
-# Python module name (hyphens) to import from without importlib gymnastics,
-# and this dict is small and rarely changed.
 DEFAULT_PLOT_SETTINGS = {
     "x_range": "",
     "y_range": "",
